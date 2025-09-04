@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard – Blind Date Applicants</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen flex items-center justify-center bg-gradient-to-br from-black via-purple-900 to-gray-900 text-white p-6">
+  <div class="w-full max-w-3xl bg-black/70 border border-purple-700 shadow-xl rounded-2xl p-6">
+    <h1 class="text-2xl font-bold text-purple-200 mb-4 text-center">Admin Dashboard – Blind Date Applicants</h1>
+
+    <div class="flex justify-center gap-4 mb-6">
+      <button onclick="loadApplicants('')" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white">All</button>
+      <button onclick="loadApplicants('Male')" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white">Male</button>
+      <button onclick="loadApplicants('Female')" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white">Female</button>
+      <button onclick="downloadCSV()" class="px-4 py-2 rounded-xl bg-green-700 hover:bg-green-800 text-white">Download CSV</button>
+      Number of Applicants: <span id="applicantCount" class="font-bold text-yellow-300">0</span>
+    </div>
+
+    <div id="applicantsList" class="space-y-4 max-h-[400px] overflow-y-auto text-gray-200"></div>
+  </div>
+
+  <script>
+    let currentData = [];
+
+    async function loadApplicants(gender = "") {
+      try {
+        const res = await fetch(`/api/applications${gender ? `?gender=${gender}` : ""}`);
+        const data = await res.json();
+        currentData = data; // store filtered data
+        const container = document.getElementById("applicantsList");
+        document.getElementById("applicantCount").innerText = data.length;
+        container.innerHTML = "";
+
+        if (data.length === 0) {
+          container.innerHTML = `<p class="text-center text-gray-400 italic">No applications found.</p>`;
+        } else {
+          data.forEach(app => {
+            const div = document.createElement("div");
+            div.className = "p-4 border border-purple-600 rounded-lg bg-gray-800 shadow-md";
+            div.innerHTML = `
+              <p><span class="font-semibold">Name:</span> ${app.name}</p>
+              <p><span class="font-semibold">Programme:</span> ${app.programme}</p>
+              <p><span class="font-semibold">Year:</span> ${app.year}</p>
+              <p><span class="font-semibold">Phone:</span> ${app.phone}</p>
+              <p><span class="font-semibold">Gender:</span> ${app.gender}</p>
+              <p class="text-sm text-gray-400">Applied: ${new Date(app.createdAt).toLocaleString()}</p>
+            `;
+            container.appendChild(div);
+          });
+        }
+      } catch (err) {
+        console.error("Error fetching applicants:", err);
+      }
+    }
+
+    function downloadCSV() {
+      if (!currentData || currentData.length === 0) {
+        alert("No data available to export.");
+        return;
+      }
+
+      // Convert data to CSV
+      const headers = ["Name", "Programme", "Year", "Phone", "Gender", "Applied"];
+      const rows = currentData.map(app => [
+        `"${app.name}"`,
+        `"${app.programme}"`,
+        `"${app.year}"`,
+        `"${app.phone}"`,
+        `"${app.gender}"`,
+        `"${new Date(app.createdAt).toLocaleString()}"`
+      ]);
+
+      let csvContent = headers.join(",") + "\n" + rows.map(r => r.join(",")).join("\n");
+
+      // Trigger download
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", "applications.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Load all applicants by default
+    loadApplicants();
+  </script>
+</body>
+</html>
