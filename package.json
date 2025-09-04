@@ -1,7 +1,7 @@
 {
   "name": "arcanum-blinddate",
   "version": "1.0.0",
-  "main": "backend/server.js",
+  "main": "server.js",
   "type": "module",
   "scripts": {
     "start": "node server.js",
